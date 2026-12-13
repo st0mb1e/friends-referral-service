@@ -1,0 +1,68 @@
+package ru.hackathon.friends.db;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public final class Migrations {
+    private static final List<String> FILES = List.of(
+            "V001__users.sql",
+            "V002__referrals.sql",
+            "V003__friend_requests.sql",
+            "V004__friendships.sql"
+    );
+
+    private final Transactions transactions;
+
+    public Migrations(Transactions transactions) {
+        this.transactions = transactions;
+    }
+
+    public void apply() throws SQLException {
+        transactions.run(connection -> {
+            try (var statement = connection.createStatement()) {
+                // PostgreSQL releases this lock at the end of the migration transaction.
+                statement.execute("SELECT pg_advisory_xact_lock(7068195031253372247)");
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS schema_migrations (
+                            version text PRIMARY KEY,
+                            applied_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+                        )
+                        """);
+
+                Set<String> applied = new HashSet<>();
+                try (var rows = statement.executeQuery("SELECT version FROM schema_migrations")) {
+                    while (rows.next()) {
+                        applied.add(rows.getString("version"));
+                    }
+                }
+
+                try (var register = connection.prepareStatement("INSERT INTO schema_migrations (version) VALUES (?)")) {
+                    for (String file : FILES) {
+                        if (!applied.contains(file)) {
+                            statement.execute(readSql(file));
+                            register.setString(1, file);
+                            register.executeUpdate();
+                        }
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    private static String readSql(String file) {
+        try (var input = Migrations.class.getResourceAsStream("/db/migration/" + file)) {
+            if (input == null) {
+                throw new IllegalStateException("Не найден файл миграции " + file);
+            }
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Ошибка чтения миграции " + file, failure);
+        }
+    }
+}
