@@ -2,6 +2,17 @@
 
 Учебный REST-сервис для регистрации по реферальным кодам, обработки заявок в друзья и ведения списка друзей. В текущей версии готовы запуск, общий HTTP-слой, идентификация по `X-User-Id`, транзакции и схема PostgreSQL. Бизнес-модули участников 2–6 подключаются по контрактам ниже.
 
+## Авторы
+
+| Участник | GitHub |
+| --- | --- |
+| Владислав Ярцев | [@st0mb1e](https://github.com/st0mb1e) |
+| Дмитрий Федорино | [@dfedorino](https://github.com/dfedorino) |
+| Алексей Голощапов | [@cd9cc](https://github.com/cd9cc) |
+| Александра Громкова | [@Sasha-meow](https://github.com/Sasha-meow) |
+| Антон Корниенко | [@qpkq](https://github.com/qpkq) |
+| Михаил Солонский | [@soul0nsky](https://github.com/soul0nsky) |
+
 ## Локальный запуск
 
 Понадобятся JDK 17 или новее, Maven и Docker Compose.
