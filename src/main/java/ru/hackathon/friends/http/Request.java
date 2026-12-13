@@ -5,7 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Optional;
 
 public final class Request {
     private static final int MAX_JSON_BYTES = 64 * 1024;
@@ -35,6 +38,23 @@ public final class Request {
         } catch (NumberFormatException failure) {
             throw new ApiException(400, "invalid_id", "Ожидается положительный ID в параметре " + name);
         }
+    }
+
+    /** Первое значение параметра адресной строки (?name=value), декодированное из URL. */
+    public Optional<String> query(String name) {
+        String raw = exchange.getRequestURI().getRawQuery();
+        if (raw == null) {
+            return Optional.empty();
+        }
+        for (String pair : raw.split("&")) {
+            int separator = pair.indexOf('=');
+            String key = separator < 0 ? pair : pair.substring(0, separator);
+            String value = separator < 0 ? "" : pair.substring(separator + 1);
+            if (URLDecoder.decode(key, StandardCharsets.UTF_8).equals(name)) {
+                return Optional.of(URLDecoder.decode(value, StandardCharsets.UTF_8));
+            }
+        }
+        return Optional.empty();
     }
 
     public <T> T json(Class<T> type) throws IOException {
