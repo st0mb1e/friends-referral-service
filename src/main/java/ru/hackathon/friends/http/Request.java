@@ -1,0 +1,70 @@
+package ru.hackathon.friends.http;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+
+import java.io.IOException;
+import java.util.Map;
+
+public final class Request {
+    private static final int MAX_JSON_BYTES = 64 * 1024;
+
+    private final HttpExchange exchange;
+    private final ObjectMapper mapper;
+    private final Map<String, String> parameters;
+    private final Long userId;
+
+    Request(HttpExchange exchange, ObjectMapper mapper, Map<String, String> parameters, Long userId) {
+        this.exchange = exchange;
+        this.mapper = mapper;
+        this.parameters = parameters;
+        this.userId = userId;
+    }
+
+    public long userId() {
+        if (userId == null) {
+            throw new IllegalStateException("Идентификатор пользователя доступен на защищённых маршрутах");
+        }
+        return userId;
+    }
+
+    public long pathId(String name) {
+        try {
+            return parseId(parameters.get(name));
+        } catch (NumberFormatException failure) {
+            throw new ApiException(400, "invalid_id", "Ожидается положительный ID в параметре " + name);
+        }
+    }
+
+    public <T> T json(Class<T> type) throws IOException {
+        byte[] bytes = exchange.getRequestBody().readNBytes(MAX_JSON_BYTES + 1);
+        if (bytes.length > MAX_JSON_BYTES) {
+            throw new ApiException(400, "invalid_json", "Размер тела запроса превышает 64 КиБ");
+        }
+        try {
+            T value = mapper.readValue(bytes, type);
+            if (value == null) {
+                throw invalidJson();
+            }
+            return value;
+        } catch (JsonProcessingException failure) {
+            throw invalidJson();
+        }
+    }
+
+    static long parseId(String value) {
+        if (value == null || !value.matches("[0-9]+")) {
+            throw new NumberFormatException();
+        }
+        long id = Long.parseLong(value);
+        if (id == 0) {
+            throw new NumberFormatException();
+        }
+        return id;
+    }
+
+    private static ApiException invalidJson() {
+        return new ApiException(400, "invalid_json", "Тело запроса содержит некорректный JSON");
+    }
+}
