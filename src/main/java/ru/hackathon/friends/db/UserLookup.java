@@ -1,6 +1,7 @@
 package ru.hackathon.friends.db;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
 import java.sql.SQLException;
 
 public final class UserLookup {
@@ -11,8 +12,14 @@ public final class UserLookup {
     }
 
     public boolean exists(long id) throws SQLException {
-        try (var connection = database.getConnection();
-             var statement = connection.prepareStatement("SELECT 1 FROM users WHERE id = ?")) {
+        try (var connection = database.getConnection()) {
+            return exists(connection, id);
+        }
+    }
+
+    /** Проверка внутри уже открытой транзакции. */
+    public static boolean exists(Connection connection, long id) throws SQLException {
+        try (var statement = connection.prepareStatement("SELECT 1 FROM users WHERE id = ?")) {
             statement.setLong(1, id);
             try (var rows = statement.executeQuery()) {
                 return rows.next();
