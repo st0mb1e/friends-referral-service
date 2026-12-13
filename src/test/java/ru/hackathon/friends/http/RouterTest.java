@@ -33,6 +33,9 @@ class RouterTest {
                 "id", request.pathId("id")
         )));
         router.protectedRoute("DELETE", "/private/{id}", request -> Response.noContent());
+        router.publicRoute("GET", "/query", request -> Response.ok(Map.of(
+                "ref", request.query("ref").orElse("<нет>")
+        )));
 
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", router);
@@ -81,6 +84,13 @@ class RouterTest {
         var deleted = send(request("/private/7").header("X-User-Id", "1").DELETE());
         assertEquals(204, deleted.statusCode());
         assertEquals("", deleted.body());
+    }
+
+    @Test
+    void readsDecodedQueryParameters() throws Exception {
+        assertEquals("DEMO 01", mapper.readTree(send(request("/query?x=1&ref=DEMO%2001").GET()).body()).get("ref").asText());
+        assertEquals("", mapper.readTree(send(request("/query?ref").GET()).body()).get("ref").asText());
+        assertEquals("<нет>", mapper.readTree(send(request("/query").GET()).body()).get("ref").asText());
     }
 
     private HttpResponse<String> post(String body) throws IOException, InterruptedException {
