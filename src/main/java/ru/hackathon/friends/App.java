@@ -5,6 +5,7 @@ import ru.hackathon.friends.http.ApiException;
 import ru.hackathon.friends.http.Response;
 import ru.hackathon.friends.http.Router;
 import ru.hackathon.friends.referrals.ReferralsModule;
+import ru.hackathon.friends.users.UsersModule;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
@@ -21,6 +22,7 @@ public final class App {
     public static void configure(Router router, Transactions transactions, DataSource database) {
         router.publicRoute("GET", "/health", request -> health(database));
         ReferralsModule.register(router, transactions);
+        UsersModule.register(router, transactions);
     }
 
     private static Response health(DataSource database) {
