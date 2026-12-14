@@ -66,6 +66,20 @@ public final class FriendRequestRepository {
 
     /** Заявки пользователя во всех статусах по возрастанию id. */
     public static List<OutgoingRequest> listOutgoing(Connection connection, long senderId) throws SQLException {
-        throw new UnsupportedOperationException("Ещё не реализовано");
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT id, recipient_id, status FROM friend_requests
+                WHERE sender_id = ?
+                ORDER BY id
+                """)) {
+            statement.setLong(1, senderId);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<OutgoingRequest> requests = new ArrayList<>();
+                while (rows.next()) {
+                    requests.add(new OutgoingRequest(rows.getLong("id"), rows.getLong("recipient_id"),
+                            rows.getString("status")));
+                }
+                return requests;
+            }
+        }
     }
 }
