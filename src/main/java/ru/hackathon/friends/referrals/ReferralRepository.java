@@ -1,0 +1,40 @@
+package ru.hackathon.friends.referrals;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.OptionalLong;
+
+/** Единственный класс, который пишет в таблицу referrals. */
+public final class ReferralRepository {
+    private ReferralRepository() {
+    }
+
+    /** ID пользователя с таким кодом (код уже нормализован). */
+    public static OptionalLong findInviterId(Connection connection, String referralCode) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id FROM users WHERE referral_code = ?")) {
+            statement.setString(1, referralCode);
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next() ? OptionalLong.of(rows.getLong(1)) : OptionalLong.empty();
+            }
+        }
+    }
+
+    /** Записывает, кто пригласил пользователя. У пользователя один пригласивший: повторная запись нарушит первичный ключ. */
+    public static void insert(Connection connection, long inviteeId, long inviterId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO referrals (invitee_id, inviter_id) VALUES (?, ?)")) {
+            statement.setLong(1, inviteeId);
+            statement.setLong(2, inviterId);
+            statement.executeUpdate();
+        }
+    }
+
+    /** Приглашённые по возрастанию id. */
+    public static List<Invitee> listInvitees(Connection connection, long inviterId) throws SQLException {
+        throw new UnsupportedOperationException("Ещё не реализовано");
+    }
+}

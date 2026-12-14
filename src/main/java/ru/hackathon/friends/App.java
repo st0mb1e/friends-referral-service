@@ -4,6 +4,7 @@ import ru.hackathon.friends.db.Transactions;
 import ru.hackathon.friends.http.ApiException;
 import ru.hackathon.friends.http.Response;
 import ru.hackathon.friends.http.Router;
+import ru.hackathon.friends.referrals.ReferralsModule;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
@@ -19,6 +20,7 @@ public final class App {
     /** Регистрирует маршруты до запуска сервера. Модули получают общий объект Transactions. */
     public static void configure(Router router, Transactions transactions, DataSource database) {
         router.publicRoute("GET", "/health", request -> health(database));
+        ReferralsModule.register(router, transactions);
     }
 
     private static Response health(DataSource database) {
