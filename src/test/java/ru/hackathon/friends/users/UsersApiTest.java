@@ -2,7 +2,6 @@ package ru.hackathon.friends.users;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import ru.hackathon.friends.support.ApiResponse;
 import ru.hackathon.friends.support.DatabaseTest;
@@ -106,7 +105,6 @@ class UsersApiTest {
     }
 
     @Test
-    @Disabled("Ждёт реализации привязки по коду приглашения")
     void registersByCodeInBody() throws Exception {
         ApiResponse response = app.client().post("/users", "{\"login\":\"user6\",\"referralCode\":\"DEMO0001\"}")
                 .assertStatus(200);
@@ -117,7 +115,6 @@ class UsersApiTest {
     }
 
     @Test
-    @Disabled("Ждёт реализации привязки по коду приглашения")
     void registersByLinkCode() throws Exception {
         ApiResponse response = app.client().post("/users?ref=demo0001", "{\"login\":\"user7\"}")
                 .assertStatus(200);
@@ -127,7 +124,6 @@ class UsersApiTest {
     }
 
     @Test
-    @Disabled("Ждёт реализации привязки по коду приглашения")
     void unknownCodeCreatesNothing() throws Exception {
         app.client().post("/users", "{\"login\":\"user7\",\"referralCode\":\"ZZZZ9999\"}")
                 .assertError(400, "unknown_referral_code");
