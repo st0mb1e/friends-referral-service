@@ -18,6 +18,7 @@ class PersistenceTest {
             api.get("/health").assertStatus(200);
             long id = db.insertUser("persisted", "DEMO0009");
             long migrations = db.count("schema_migrations");
+            assertEquals(5, migrations);
 
             app.restart();
 

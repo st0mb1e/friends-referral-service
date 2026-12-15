@@ -93,7 +93,7 @@ class PostgresTest {
         long id = transactions.run(connection -> insertUser(connection, "persisted", "DEMO0003"));
         PGSimpleDataSource reopened = schemaDataSource();
         new Migrations(new Transactions(reopened)).apply();
-        assertEquals(4, rowCount("schema_migrations"));
+        assertEquals(5, rowCount("schema_migrations"));
 
         Router router = new Router(new UserLookup(reopened)::exists);
         router.protectedRoute("GET", "/me", request -> Response.ok(Map.of("id", request.userId())));
