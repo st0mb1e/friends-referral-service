@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Единственный класс, который пишет в friendships. Пара хранится один раз: меньший ID в
@@ -82,4 +84,38 @@ public final class Friendships {
         }
     }
 
+    /**
+     * Возвращает список друзей пользователя по возрастанию ID.
+     *
+     * @return список друзей
+     * @throws SQLException при ошибке обращения к базе данных
+     */
+    public static List<Friend> list(Connection connection, long userId) throws SQLException {
+        String sql = """
+            SELECT u.id, u.login
+            FROM friendships f
+            JOIN users u ON u.id = CASE
+                WHEN f.user_low_id = ? THEN f.user_high_id
+                ELSE f.user_low_id
+            END
+            WHERE f.user_low_id = ? OR f.user_high_id = ?
+            ORDER BY u.id
+            """;
+
+        List<Friend> friends = new ArrayList<>();
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, userId);
+            statement.setLong(2, userId);
+            statement.setLong(3, userId);
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    friends.add(new Friend(result.getLong("id"), result.getString("login")));
+                }
+            }
+        }
+
+        return friends;
+    }
 }
