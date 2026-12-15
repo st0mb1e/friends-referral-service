@@ -21,6 +21,8 @@ public final class ReferralsModule {
 
     /** Обработчик GET /me/referrals. */
     Response invitees(Request request) throws SQLException {
-        throw new UnsupportedOperationException("Ещё не реализовано");
+        long inviterId = request.userId();
+        return Response.ok(InviteesResponse.of(
+                transactions.run(connection -> ReferralRepository.listInvitees(connection, inviterId))));
     }
 }

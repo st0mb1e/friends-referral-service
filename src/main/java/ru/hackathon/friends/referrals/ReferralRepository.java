@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 
@@ -35,6 +36,17 @@ public final class ReferralRepository {
 
     /** Приглашённые по возрастанию id. */
     public static List<Invitee> listInvitees(Connection connection, long inviterId) throws SQLException {
-        throw new UnsupportedOperationException("Ещё не реализовано");
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT u.id, u.login FROM referrals r JOIN users u ON u.id = r.invitee_id "
+                        + "WHERE r.inviter_id = ? ORDER BY u.id")) {
+            statement.setLong(1, inviterId);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<Invitee> invitees = new ArrayList<>();
+                while (rows.next()) {
+                    invitees.add(new Invitee(rows.getLong(1), rows.getString(2)));
+                }
+                return invitees;
+            }
+        }
     }
 }
