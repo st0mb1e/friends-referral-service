@@ -31,6 +31,10 @@ public final class DecisionRepository {
         }
     }
 
+    /**
+     * Записывает статус по ID без проверки текущего статуса. Вызывающий код в той же транзакции
+     * сначала блокирует заявку через lock и проверяет переход через DecisionRules.apply.
+     */
     public static void updateStatus(Connection connection, long requestId, FriendRequestStatus status) throws SQLException {
         String sql = "UPDATE friend_requests SET status = ? WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
