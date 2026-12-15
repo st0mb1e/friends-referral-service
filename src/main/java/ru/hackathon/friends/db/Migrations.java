@@ -13,7 +13,8 @@ public final class Migrations {
             "V001__users.sql",
             "V002__referrals.sql",
             "V003__friend_requests.sql",
-            "V004__friendships.sql"
+            "V004__friendships.sql",
+            "V005__friend_request_cancelled.sql"
     );
 
     private final Transactions transactions;
@@ -25,7 +26,7 @@ public final class Migrations {
     public void apply() throws SQLException {
         transactions.run(connection -> {
             try (var statement = connection.createStatement()) {
-                // PostgreSQL releases this lock at the end of the migration transaction.
+                // PostgreSQL снимает блокировку при завершении транзакции с миграциями.
                 statement.execute("SELECT pg_advisory_xact_lock(7068195031253372247)");
                 statement.execute("""
                         CREATE TABLE IF NOT EXISTS schema_migrations (
