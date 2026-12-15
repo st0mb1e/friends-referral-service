@@ -12,6 +12,17 @@ print_users() {
   "$@" -Atc "select id, login, referral_code from users order by id"
 }
 
+check_tables() {
+  local output
+  if ! output="$("$@" -Atc "select to_regclass('users') is not null" 2>&1)"; then
+    echo "$output" >&2
+    exit 1
+  fi
+  if [[ "$output" != "t" ]]; then
+    missing_tables
+  fi
+}
+
 if [[ "${DB_URL:-}" == jdbc:postgresql://* ]]; then
   rest="${DB_URL#jdbc:postgresql://}"
   host_port="${rest%%/*}"
@@ -24,12 +35,11 @@ if [[ "${DB_URL:-}" == jdbc:postgresql://* ]]; then
   fi
   export PGPASSWORD="${DB_PASSWORD:-friends}"
   arguments=(-h "$host" -p "$port" -U "${DB_USER:-friends}" -d "$database")
-  psql "${arguments[@]}" -Atc "select 1 from users limit 1" >/dev/null 2>&1 || missing_tables
+  check_tables psql "${arguments[@]}"
   psql "${arguments[@]}" -q -v ON_ERROR_STOP=1 -f scripts/seed.sql
   print_users psql "${arguments[@]}"
 else
-  docker compose exec -T db psql -U "${DB_USER:-friends}" -d friends \
-    -Atc "select 1 from users limit 1" >/dev/null 2>&1 || missing_tables
+  check_tables docker compose exec -T db psql -U "${DB_USER:-friends}" -d friends
   docker compose exec -T db psql -U "${DB_USER:-friends}" -d friends \
     -q -v ON_ERROR_STOP=1 < scripts/seed.sql
   print_users docker compose exec -T db psql -U "${DB_USER:-friends}" -d friends
