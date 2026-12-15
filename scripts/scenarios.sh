@@ -58,7 +58,11 @@ STATUS=""
 BODY=""
 MD_FILE=""
 if [[ "$MARKDOWN" == 1 ]]; then
-  MD_FILE="$(mktemp)"
+  if ! MD_FILE="$(mktemp)"; then
+    echo "Не удалось создать временный файл для docs/scenarios.md" >&2
+    exit 1
+  fi
+  trap 'rm -f "$MD_FILE"' EXIT
 fi
 
 say() {
@@ -108,11 +112,11 @@ step() {
   [[ "$raw" == *$'\n'* ]] || BODY=""
 
   say "\$ $shown"
-  say "  $STATUS $BODY"
+  say "  $STATUS${BODY:+ $BODY}"
   md ""
   md '```'
   md "\$ $shown"
-  md "$STATUS $BODY"
+  md "$STATUS${BODY:+ $BODY}"
   md '```'
   md ""
   if [[ "$STATUS" != "$expected" ]]; then
@@ -204,6 +208,13 @@ open_request() {
 
 if ! curl -sf "$BASE/health" > /dev/null; then
   echo "Сервис не отвечает на $BASE/health: запустите приложение" >&2
+  exit 1
+fi
+
+# Перезапуск в сценарии 13 подтверждается с терминала. Без терминала прогон
+# останавливается сразу, до первого сброса базы.
+if [[ "$RESTART" == 1 ]] && ! ( : <> /dev/tty ) 2> /dev/null; then
+  echo "Нет терминала, чтобы подтвердить перезапуск в сценарии 13: запустите с --no-restart" >&2
   exit 1
 fi
 
@@ -385,13 +396,17 @@ pending_request="$REQUEST_ID"
 db_state
 if [[ "$RESTART" == 1 ]]; then
   printf '\nПерезапустите приложение и нажмите Enter: ' > /dev/tty
-  read -r < /dev/tty
-  if ! wait_for_health; then
+  if ! read -r _ < /dev/tty; then
+    echo "Перезапуск не подтверждён: ввод с терминала закрыт. Без перезапуска запустите с --no-restart" >&2
+    exit 1
+  fi
+  if wait_for_health; then
+    md ""
+    md "Здесь приложение перезапущено."
+    md ""
+  else
     fail "после перезапуска сервис не ответил на /health за 30 секунд"
   fi
-  md ""
-  md "Здесь приложение перезапущено."
-  md ""
 else
   say "  перезапуск пропущен (--no-restart)"
   md ""
@@ -416,25 +431,29 @@ db_state
 
 finish_scenario
 
+MD_FAILED=0
 if [[ -n "$MD_FILE" ]]; then
-  mkdir -p docs
   # Порядок полей в теле ошибки меняется от запуска к запуску приложения, а файл должен
   # совпадать между прогонами, поэтому ошибки записываются как {"code":…,"message":…}.
-  sed -E \
-    -e 's/^([0-9]{3}) \{"message":("[^"]*"),"code":("[^"]*")\}$/\1 {"code":\3,"message":\2}/' \
-    -e 's/"referralCode":"([A-Z0-9]{8})"/"referralCode":"<\1>"/g' \
-    -e 's/"referralCode":"<(DEMO[0-9]{4})>"/"referralCode":"\1"/g' \
-    -e 's/"referralCode":"<[A-Z0-9]{8}>"/"referralCode":"<8 символов>"/g' \
-    "$MD_FILE" > docs/scenarios.md
-  rm -f "$MD_FILE"
-  say ""
-  say "Записан docs/scenarios.md"
+  # Случайный код маскируется только в ответах: в запросах коды заданы скриптом.
+  if mkdir -p docs && sed -E \
+      -e 's/^([0-9]{3}) \{"message":("[^"]*"),"code":("[^"]*")\}$/\1 {"code":\3,"message":\2}/' \
+      -e '/^200 /s/"referralCode":"([A-Z0-9]{8})"/"referralCode":"<\1>"/g' \
+      -e 's/"referralCode":"<(DEMO[0-9]{4})>"/"referralCode":"\1"/g' \
+      -e 's/"referralCode":"<[A-Z0-9]{8}>"/"referralCode":"<8 символов>"/g' \
+      "$MD_FILE" > docs/scenarios.md; then
+    say ""
+    say "Записан docs/scenarios.md"
+  else
+    echo "Не удалось записать docs/scenarios.md" >&2
+    MD_FAILED=1
+  fi
 fi
 
 say ""
 if [[ "$PASSED" == "$TOTAL" ]]; then
   say "OK $PASSED/$TOTAL"
-  exit 0
+  exit "$MD_FAILED"
 fi
 say "FAIL в сценариях:$FAILED_LIST"
 say "OK $PASSED/$TOTAL"

@@ -84,7 +84,7 @@ $ curl -s -X GET http://127.0.0.1:8080/friends -H 'X-User-Id: 6'
 
 
 ```
-$ curl -s -X POST http://127.0.0.1:8080/users -H 'Content-Type: application/json' -d '{"login":"user6","referralCode":"<8 символов>"}'
+$ curl -s -X POST http://127.0.0.1:8080/users -H 'Content-Type: application/json' -d '{"login":"user6","referralCode":"ZZZZ9999"}'
 400 {"code":"unknown_referral_code","message":"Код приглашения не найден"}
 ```
 
@@ -373,13 +373,13 @@ $ curl -s -X GET http://127.0.0.1:8080/friends -H 'X-User-Id: 6'
 
 ```
 $ curl -s -X DELETE http://127.0.0.1:8080/friends/1 -H 'X-User-Id: 6'
-204 
+204
 ```
 
 
 ```
 $ curl -s -X DELETE http://127.0.0.1:8080/friends/1 -H 'X-User-Id: 6'
-204 
+204
 ```
 
 
