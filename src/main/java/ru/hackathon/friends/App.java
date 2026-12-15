@@ -1,6 +1,7 @@
 package ru.hackathon.friends;
 
 import ru.hackathon.friends.db.Transactions;
+import ru.hackathon.friends.decisions.DecisionsModule;
 import ru.hackathon.friends.http.ApiException;
 import ru.hackathon.friends.http.Response;
 import ru.hackathon.friends.http.Router;
@@ -25,6 +26,7 @@ public final class App {
         ReferralsModule.register(router, transactions);
         UsersModule.register(router, transactions);
         FriendRequestsModule.register(router, transactions);
+        DecisionsModule.register(router, transactions);
     }
 
     private static Response health(DataSource database) {
