@@ -65,7 +65,9 @@ public final class FriendRequestsModule {
 
     /** Обработчик GET /friend-requests/outgoing. */
     Response outgoing(Request request) throws SQLException {
-        throw new UnsupportedOperationException("Ещё не реализовано");
+        long senderId = request.userId();
+        return Response.ok(new Items<>(transactions.run(
+                connection -> FriendRequestRepository.listOutgoing(connection, senderId))));
     }
 
     /** recipientId из тела или ApiException 400 invalid_recipient. */
