@@ -13,11 +13,16 @@ public final class ReferralRepository {
     private ReferralRepository() {
     }
 
-    /** ID пользователя с таким кодом (код уже нормализован). */
-    public static OptionalLong findInviterId(Connection connection, String referralCode) throws SQLException {
+    /**
+     * ID пользователя с таким кодом, кроме самого регистрирующегося. Его строка уже вставлена,
+     * и случайный код может совпасть с введённым.
+     */
+    public static OptionalLong findInviterId(Connection connection, String referralCode, long inviteeId)
+            throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT id FROM users WHERE referral_code = ?")) {
+                "SELECT id FROM users WHERE referral_code = ? AND id <> ?")) {
             statement.setString(1, referralCode);
+            statement.setLong(2, inviteeId);
             try (ResultSet rows = statement.executeQuery()) {
                 return rows.next() ? OptionalLong.of(rows.getLong(1)) : OptionalLong.empty();
             }
