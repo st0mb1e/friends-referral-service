@@ -172,3 +172,5 @@ scripts/scenarios.sh --no-restart   # без перезапуска
 ```
 
 Нужны только bash и curl, в Windows скрипт работает в Git Bash. Запросы и ответы по всем сценариям записаны в [docs/scenarios.md](docs/scenarios.md), этот файл собирает `scripts/scenarios.sh --markdown`.
+
+Каждый сценарий разобран отдельной карточкой в [docs/scenarios/](docs/scenarios/README.md): что он проверяет, какое правило ТЗ за ним стоит, какие классы, транзакции и ограничения базы это правило выполняют и какими тестами оно доказано.
