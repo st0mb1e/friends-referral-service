@@ -3,6 +3,7 @@ package ru.hackathon.friends.acceptance;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import ru.hackathon.friends.support.ApiClient;
 import ru.hackathon.friends.support.ApiResponse;
@@ -11,7 +12,6 @@ import ru.hackathon.friends.support.TestApp;
 import ru.hackathon.friends.support.TestDatabase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * только через HTTP. SQL используется исключительно для проверки состояния PostgreSQL.
  */
 @DatabaseTest
+@DisplayName("Обязательные сценарии")
 class AcceptanceTest {
 
     private static final String REFERRAL_CODE = "DEMO0001";
@@ -70,6 +71,7 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 1. Повторный запрос возвращает тот же код")
     void s01_referralCodeIsStable() {
         assertEquals(REFERRAL_CODE,
             api.get("/me/referral-code", 1).assertStatus(200).body().path("referralCode").asText());
@@ -79,6 +81,7 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 2. Регистрация по действительному коду")
     void s02_registrationWithValidCode() throws Exception {
         ApiResponse registration = register("user6", REFERRAL_CODE).assertStatus(200);
 
@@ -86,6 +89,7 @@ class AcceptanceTest {
 
         assertEquals(6, user6);
         assertEquals(1, registration.body().path("inviterId").asLong());
+        assertIssuedCode(registration);
 
         assertEquals(6, db.count("users"));
 
@@ -103,14 +107,18 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 3. Неизвестный код не создаёт пользователя")
     void s03_unknownCodeCreatesNothing() throws Exception {
         register("user6", "ZZZZ9999").assertError(400, "unknown_referral_code");
 
         assertEquals(5, db.count("users"));
         assertEquals(0, db.count("referrals"));
+        assertEquals(0, api.get("/me/referrals", 1).assertStatus(200).body().path("count").asInt());
+        register("user6", null).assertStatus(200);
     }
 
     @Test
+    @DisplayName("Сценарий 4. Отправка заявки")
     void s04_sendRequest() throws Exception {
         ApiResponse response = sendRequest(2, 3).assertStatus(200);
 
@@ -129,6 +137,7 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 5. Входящие заявки видит только получатель")
     void s05_incomingRequests() throws Exception {
         long requestId = sendRequest(2, 3).assertStatus(200).id();
 
@@ -145,18 +154,19 @@ class AcceptanceTest {
         assertEquals(2, items.get(0).path("senderId").asLong());
         assertEquals("pending", items.get(0).path("status").asText());
 
-        JsonNode outgoingUserView = api.get(FRIEND_REQUESTS + "/incoming", 2).assertStatus(200)
+        JsonNode senderIncoming = api.get(FRIEND_REQUESTS + "/incoming", 2).assertStatus(200)
             .body();
 
-        assertTrue(outgoingUserView.has("items"));
-        assertTrue(outgoingUserView.path("items").isArray());
-        assertTrue(outgoingUserView.path("items").isEmpty());
+        assertTrue(senderIncoming.has("items"));
+        assertTrue(senderIncoming.path("items").isArray());
+        assertTrue(senderIncoming.path("items").isEmpty());
 
         assertEquals(1, db.count("friend_requests"));
         assertEquals("pending", requestStatus(requestId));
     }
 
     @Test
+    @DisplayName("Сценарий 6. Принятие заявки")
     void s06_acceptRequest() throws Exception {
         long requestId = sendRequest(2, 3).assertStatus(200).id();
 
@@ -174,6 +184,7 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 7. Отклонение заявки")
     void s07_rejectRequest() throws Exception {
         long rejectedId = sendRequest(2, 3).assertStatus(200).id();
 
@@ -189,9 +200,12 @@ class AcceptanceTest {
 
         assertEquals(2, db.count("friend_requests"));
         assertEquals(0, db.count("friendships"));
+        assertEmptyFriends(2);
+        assertEmptyFriends(3);
     }
 
     @Test
+    @DisplayName("Сценарий 8. Чужая заявка и встречная заявка")
     void s08_forbiddenAndCounter() throws Exception {
         long requestId = sendRequest(2, 3).assertStatus(200).id();
 
@@ -205,6 +219,7 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 9. Списки друзей при повторном чтении")
     void s09_friendLists() throws Exception {
         long requestId = sendRequest(2, 3).assertStatus(200).id();
 
@@ -229,6 +244,7 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 10. Регистрация без кода и повтор логина")
     void s10_registrationWithoutCode() throws Exception {
         ApiResponse registration = register("user6", null).assertStatus(200);
 
@@ -236,8 +252,7 @@ class AcceptanceTest {
 
         assertTrue(user6 > 0);
 
-        assertTrue(registration.body().path("referralCode").isTextual());
-        assertFalse(registration.body().path("referralCode").asText().isBlank());
+        assertIssuedCode(registration);
         assertTrue(registration.body().path("inviterId").isNull());
 
         assertEquals(registration.body().path("referralCode").asText(),
@@ -247,11 +262,10 @@ class AcceptanceTest {
 
         assertEquals(6, db.count("users"));
         assertEquals(0, db.count("referrals"));
-
-        assertEquals(0, db.queryLong("SELECT count(*) FROM referrals WHERE invitee_id = ?", user6));
     }
 
     @Test
+    @DisplayName("Сценарий 11. Список приглашённых")
     void s11_invitees() throws Exception {
         long user6 = register("user6", REFERRAL_CODE).assertStatus(200).id();
 
@@ -281,12 +295,15 @@ class AcceptanceTest {
     }
 
     @Test
+    @DisplayName("Сценарий 12. Удаление друга не трогает приглашение")
     void s12_unfriend() throws Exception {
         long user6 = register("user6", REFERRAL_CODE).assertStatus(200).id();
 
         long requestId = sendRequest(user6, 1).assertStatus(200).id();
 
         assertDecision(decide(requestId, "accept", 1), requestId, "accepted");
+        assertFriendList(user6, 1, "user1");
+        assertFriendList(1, user6, "user6");
 
         ApiResponse firstDelete = api.delete("/friends/1", user6).assertStatus(204);
 
@@ -306,9 +323,15 @@ class AcceptanceTest {
             "SELECT count(*) FROM referrals " + "WHERE invitee_id = ? AND inviter_id = 1", user6));
 
         assertEquals("accepted", requestStatus(requestId));
+
+        assertDecision(decide(requestId, "accept", 1), requestId, "accepted");
+        assertEmptyFriends(user6);
+        assertEquals(0, db.count("friendships"));
+        assertEquals(1, api.get("/me/referrals", 1).assertStatus(200).body().path("count").asInt());
     }
 
     @Test
+    @DisplayName("Сценарий 13. Повторы и сохранность после перезапуска")
     void s13_repeatsAndRestart() throws Exception {
         long firstRequestId = sendRequest(2, 3).assertStatus(200).id();
 
@@ -320,26 +343,33 @@ class AcceptanceTest {
 
         assertDecision(decide(firstRequestId, "accept", 3), firstRequestId, "accepted");
 
-        long user6 = register("user6", REFERRAL_CODE).assertStatus(200).id();
-
+        assertEquals(1, db.count("friend_requests"));
         assertEquals(1, db.count("friendships"));
 
+        ApiResponse registration = register("user6", REFERRAL_CODE).assertStatus(200);
+        long user6 = registration.id();
+        String user6Code = registration.body().path("referralCode").asText();
+        long openRequestId = sendRequest(4, 5).assertStatus(200).id();
+
         app.restart();
-        api = app.client();
 
         assertEquals(REFERRAL_CODE,
             api.get("/me/referral-code", 1).assertStatus(200).body().path("referralCode").asText());
+        assertEquals(user6Code,
+            api.get("/me/referral-code", user6).assertStatus(200).body().path("referralCode").asText());
+        register("user6", null).assertError(409, "login_taken");
 
-        JsonNode friendsResponse = api.get("/friends", 2).assertStatus(200).body();
+        assertFriendList(2, 3, "user3");
+        assertFriendList(3, 2, "user2");
 
-        assertTrue(friendsResponse.has("items"));
-
-        JsonNode friends = friendsResponse.path("items");
-
-        assertTrue(friends.isArray());
-        assertEquals(1, friends.size());
-        assertEquals(3, friends.get(0).path("id").asLong());
-        assertEquals("user3", friends.get(0).path("login").asText());
+        JsonNode incoming = api.get(FRIEND_REQUESTS + "/incoming", 5).assertStatus(200).body().path("items");
+        assertEquals(1, incoming.size());
+        assertEquals(openRequestId, incoming.get(0).path("id").asLong());
+        assertEquals("pending", incoming.get(0).path("status").asText());
+        JsonNode outgoing = api.get(FRIEND_REQUESTS + "/outgoing", 4).assertStatus(200).body().path("items");
+        assertEquals(1, outgoing.size());
+        assertEquals(openRequestId, outgoing.get(0).path("id").asLong());
+        assertEquals(openRequestId, sendRequest(4, 5).assertStatus(200).id());
 
         JsonNode invitees = api.get("/me/referrals", 1).assertStatus(200).body();
 
@@ -349,6 +379,7 @@ class AcceptanceTest {
         assertEquals(1, invitees.path("count").asInt());
         assertEquals(1, invitees.path("items").size());
         assertEquals(user6, invitees.path("items").get(0).path("id").asLong());
+        assertEquals("user6", invitees.path("items").get(0).path("login").asText());
 
         assertDecision(decide(firstRequestId, "accept", 3), firstRequestId, "accepted");
 
@@ -359,9 +390,9 @@ class AcceptanceTest {
 
         assertEquals("accepted", requestStatus(firstRequestId));
 
-        assertEquals(1, db.queryLong(
-            "SELECT count(*) FROM friend_requests " + "WHERE id = ? AND status = 'accepted'",
-            firstRequestId));
+        assertEquals(2, db.count("friend_requests"));
+        assertEquals(6, db.count("users"));
+        assertEquals(1, db.count("referrals"));
     }
 
     private ApiResponse register(String login, String referralCode) {
@@ -381,6 +412,12 @@ class AcceptanceTest {
 
     private String requestStatus(long requestId) throws Exception {
         return db.queryString("SELECT status FROM friend_requests WHERE id = ?", requestId);
+    }
+
+    private static void assertIssuedCode(ApiResponse registration) {
+        String code = registration.body().path("referralCode").asText();
+        assertTrue(code.matches("[A-Z0-9]{8}"), () -> "Код не из 8 латинских заглавных букв и цифр: " + code);
+        assertNotEquals(REFERRAL_CODE, code);
     }
 
     private void assertEmptyFriends(long userId) {
