@@ -4,6 +4,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/** Проверка, что пользователь с данным ID есть в таблице users. */
 public final class UserLookup {
     private final DataSource database;
 
@@ -11,6 +12,7 @@ public final class UserLookup {
         this.database = database;
     }
 
+    /** Проверка на отдельном соединении. Router вызывает её до транзакции обработчика. */
     public boolean exists(long id) throws SQLException {
         try (var connection = database.getConnection()) {
             return exists(connection, id);
