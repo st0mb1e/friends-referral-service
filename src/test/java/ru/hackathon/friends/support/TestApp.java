@@ -13,7 +13,7 @@ import java.sql.SQLException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Приложение целиком, как в Main, на свободном порту и на схеме TestDatabase. */
+/** Приложение с маршрутами из App.configure на свободном порту и схеме TestDatabase. */
 public final class TestApp implements AutoCloseable {
     private final TestDatabase database;
     private HttpServer server;

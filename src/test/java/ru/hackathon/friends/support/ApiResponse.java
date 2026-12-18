@@ -16,6 +16,7 @@ public record ApiResponse(int status, JsonNode body, String raw) {
     public ApiResponse assertError(int expectedStatus, String expectedCode) {
         assertStatus(expectedStatus);
         assertEquals(expectedCode, body.path("code").asText(), () -> "Тело: " + raw);
+        assertTrue(raw.startsWith("{\"code\":"), () -> "Ошибка должна начинаться с поля code: " + raw);
         assertTrue(body.path("message").isTextual() && !body.path("message").asText().isBlank(), () -> "Тело: " + raw);
         return this;
     }

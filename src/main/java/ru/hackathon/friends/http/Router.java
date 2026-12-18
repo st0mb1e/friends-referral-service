@@ -1,7 +1,12 @@
 package ru.hackathon.friends.http;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.MapperFeature;
+import com.fasterxml.jackson.databind.cfg.CoercionAction;
+import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.type.LogicalType;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
@@ -14,24 +19,33 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Register routes before starting the HTTP server. */
+/** Находит обработчик по методу и пути, проверяет X-User-Id на защищённых маршрутах и отдаёт ответ в JSON. */
 public final class Router implements HttpHandler {
     private static final System.Logger LOG = System.getLogger(Router.class.getName());
 
-    private final ObjectMapper mapper = new ObjectMapper()
+    private final ObjectMapper mapper = JsonMapper.builder()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+            .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+            .withCoercionConfig(LogicalType.Textual, strings -> strings
+                    .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
+                    .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
+                    .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail))
+            .build();
     private final List<Route> routes = new ArrayList<>();
     private final UserExists users;
 
+    /** {@code users} проверяет, что пользователь из X-User-Id существует. */
     public Router(UserExists users) {
         this.users = users;
     }
 
+    /** Маршрут без X-User-Id. Параметры пути пишутся в фигурных скобках. */
     public void publicRoute(String method, String template, Handler handler) {
         routes.add(new Route(method, template.split("/", -1), false, handler));
     }
 
+    /** Маршрут только для существующего пользователя из X-User-Id, иначе 401 invalid_user_id. */
     public void protectedRoute(String method, String template, Handler handler) {
         routes.add(new Route(method, template.split("/", -1), true, handler));
     }
@@ -104,14 +118,20 @@ public final class Router implements HttpHandler {
     }
 
     private static Response error(int status, String code, String message) {
-        return new Response(status, Map.of("code", code, "message", message));
+        return new Response(status, new ErrorBody(code, message));
     }
 
+    /** Тело ошибки. Поля всегда идут в порядке code, message. */
+    private record ErrorBody(String code, String message) {
+    }
+
+    /** Обработчик маршрута. ApiException из него становится ответом с тем же статусом и кодом. */
     @FunctionalInterface
     public interface Handler {
         Response handle(Request request) throws IOException, SQLException;
     }
 
+    /** Проверка, что пользователь с таким ID есть в базе. */
     @FunctionalInterface
     public interface UserExists {
         boolean exists(long id) throws SQLException;

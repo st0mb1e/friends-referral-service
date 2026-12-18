@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
 
+/** Запрос, который получает обработчик маршрута. */
 public final class Request {
     private static final int MAX_JSON_BYTES = 64 * 1024;
 
@@ -25,6 +26,11 @@ public final class Request {
         this.userId = userId;
     }
 
+    /**
+     * ID пользователя из X-User-Id, уже проверенный Router.
+     *
+     * @throws IllegalStateException если маршрут публичный
+     */
     public long userId() {
         if (userId == null) {
             throw new IllegalStateException("Идентификатор пользователя доступен на защищённых маршрутах");
@@ -32,6 +38,11 @@ public final class Request {
         return userId;
     }
 
+    /**
+     * Положительный ID из параметра пути {@code {name}}.
+     *
+     * @throws ApiException 400 invalid_id, если там не положительное целое
+     */
     public long pathId(String name) {
         try {
             return parseId(parameters.get(name));
@@ -40,7 +51,10 @@ public final class Request {
         }
     }
 
-    /** Первое значение параметра адресной строки (?name=value), декодированное из URL. */
+    /**
+     * Первое значение параметра адресной строки (?name=value), декодированное из URL.
+     * На адрес с неверной %-последовательностью HttpServer сам отвечает 400, сюда он не доходит.
+     */
     public Optional<String> query(String name) {
         String raw = exchange.getRequestURI().getRawQuery();
         if (raw == null) {
@@ -57,6 +71,12 @@ public final class Request {
         return Optional.empty();
     }
 
+    /**
+     * Тело запроса, прочитанное как JSON указанного типа.
+     *
+     * @throws ApiException 400 invalid_json, если тело не JSON, пустое, больше 64 КиБ,
+     *                      с лишним полем или с полем другого типа
+     */
     public <T> T json(Class<T> type) throws IOException {
         byte[] bytes = exchange.getRequestBody().readNBytes(MAX_JSON_BYTES + 1);
         if (bytes.length > MAX_JSON_BYTES) {

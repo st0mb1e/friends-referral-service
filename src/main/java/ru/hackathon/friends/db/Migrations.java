@@ -8,7 +8,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Применяет SQL-миграции из resources/db/migration по порядку при старте приложения.
+ * Применённые версии записываются в schema_migrations, повторный старт их пропускает.
+ */
 public final class Migrations {
+    private static final System.Logger LOG = System.getLogger(Migrations.class.getName());
+    /** Под этой блокировкой два экземпляра, стартующие одновременно, не применят миграции дважды. */
+    private static final long LOCK_KEY = 7068195031253372247L;
     private static final List<String> FILES = List.of(
             "V001__users.sql",
             "V002__referrals.sql",
@@ -23,11 +30,12 @@ public final class Migrations {
         this.transactions = transactions;
     }
 
+    /** Применяет недостающие миграции в одной транзакции под advisory-блокировкой. */
     public void apply() throws SQLException {
         transactions.run(connection -> {
             try (var statement = connection.createStatement()) {
                 // PostgreSQL снимает блокировку при завершении транзакции с миграциями.
-                statement.execute("SELECT pg_advisory_xact_lock(7068195031253372247)");
+                statement.execute("SELECT pg_advisory_xact_lock(" + LOCK_KEY + ")");
                 statement.execute("""
                         CREATE TABLE IF NOT EXISTS schema_migrations (
                             version text PRIMARY KEY,
@@ -48,6 +56,7 @@ public final class Migrations {
                             statement.execute(readSql(file));
                             register.setString(1, file);
                             register.executeUpdate();
+                            LOG.log(System.Logger.Level.INFO, "Применена миграция {0}", file);
                         }
                     }
                 }

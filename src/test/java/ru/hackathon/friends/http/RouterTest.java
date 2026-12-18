@@ -1,5 +1,6 @@
 package ru.hackathon.friends.http;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -13,6 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -118,7 +120,14 @@ class RouterTest {
         var body = mapper.readTree(response.body());
         assertEquals(code, body.get("code").asText());
         assertTrue(body.get("message").isTextual());
+        assertEquals(List.of("code", "message"), fieldNames(body));
     }
 
     record Payload(String login) {}
+
+    private static List<String> fieldNames(JsonNode body) {
+        List<String> result = new ArrayList<>();
+        body.fieldNames().forEachRemaining(result::add);
+        return result;
+    }
 }

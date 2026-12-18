@@ -4,6 +4,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/** Выполняет работу в одной транзакции и откатывает её при любом исключении. */
 public final class Transactions {
     private final DataSource database;
 
@@ -11,6 +12,10 @@ public final class Transactions {
         this.database = database;
     }
 
+    /**
+     * Открывает соединение, выполняет {@code work} и фиксирует транзакцию.
+     * Исключение из {@code work} пробрасывается дальше после отката.
+     */
     public <T> T run(Work<T> work) throws SQLException {
         try (Connection connection = database.getConnection()) {
             connection.setAutoCommit(false);
@@ -29,6 +34,7 @@ public final class Transactions {
         }
     }
 
+    /** Работа внутри транзакции. Все запросы идут через переданное соединение. */
     @FunctionalInterface
     public interface Work<T> {
         T execute(Connection connection) throws SQLException;
