@@ -38,7 +38,7 @@ $ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' \
 
 ## Чем доказано
 
-- [`AcceptanceTest.s07_rejectRequest`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L177) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s07_rejectRequest`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L188) проверяет сценарий целиком через HTTP.
 - `DecisionsApiTest.rejectLeavesNoFriends`: статус и пустая `friendships`.
 - `DecisionsApiTest.repeatRejectIsOk`, `changingDecisionIsConflict`: повтор решения и запрет его смены.
 - `FriendRequestsApiTest.newRequestAfterRejectIsAllowed`: новая заявка после отказа.

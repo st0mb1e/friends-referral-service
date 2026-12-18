@@ -35,7 +35,7 @@ $ curl -s http://127.0.0.1:8080/me/referrals -H 'X-User-Id: 1'
 
 ## Чем доказано
 
-- [`AcceptanceTest.s03_unknownCodeCreatesNothing`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L106) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s03_unknownCodeCreatesNothing`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L111) проверяет сценарий целиком через HTTP.
 - `UsersApiTest.unknownCodeCreatesNothing` и `ReferralsApiTest.unknownCodeCreatesNothing`: ответ `400`, в `users` по-прежнему 5 строк, в `referrals` пусто.
 - `ReferralsTest.failedAttachRollsBackTheUser`: откат вставки пользователя при ошибке кода.
 - `PostgresTest.rollbackRestoresTheStateWhenRecordingAReferralFails`: откат на уровне базы.
