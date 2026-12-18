@@ -10,7 +10,7 @@
 
 ## Как работает
 
-Маршрут `POST /users` публичный. `UsersModule.validLogin` проверяет логин: пустой, из одних пробелов или длиннее 64 символов даёт `400 invalid_login`. Код не передан ни в теле, ни в `?ref=`, поэтому `chooseReferralCode` возвращает `null` и `Referrals.attach` не вызывается.
+Маршрут `POST /users` публичный. `UsersModule.validLogin` убирает пробелы по краям и проверяет логин: пустой, из одних пробелов или длиннее 64 символов даёт `400 invalid_login`. Код не передан ни в теле, ни в `?ref=`, поэтому `chooseReferralCode` возвращает `null` и `Referrals.attach` не вызывается.
 
 `UserRepository.insert` вставляет строку в `users` и генерирует код (сценарий 1). В ответе `inviterId` равен `null`, строки в `referrals` нет.
 
@@ -31,11 +31,11 @@ $ curl -s -X POST http://127.0.0.1:8080/users -H 'Content-Type: application/json
 
 ## Чем доказано
 
-- [`AcceptanceTest.s10_registrationWithoutCode`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L232) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s10_registrationWithoutCode`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L248) проверяет сценарий целиком через HTTP.
 - `UsersApiTest.registersWithoutInvitation`: ID, код и `inviterId: null`, строки в `referrals` нет.
 - `UsersApiTest.duplicateLoginIsRejected`: `409`, пользователей по-прежнему 6.
 - `UsersApiTest.invalidLoginIsRejected`, `malformedBodyIsRejected`, `UsersModuleTest.blankOrLongLoginIsRejected`: некорректный логин и тело запроса.
-- `UsersModuleTest.loginIsKeptAsSent`: логин сохраняется без изменений.
+- `UsersModuleTest.loginIsStrippedOnly`: пробелы по краям убираются, регистр не меняется.
 - `SqlTest.recognisesTheViolatedConstraintByName`: распознавание нарушенного ограничения.
 - `scripts/scenarios.sh`, сценарий 10.
 

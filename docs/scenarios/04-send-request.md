@@ -39,7 +39,7 @@ $ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' \
 
 ## Чем доказано
 
-- [`AcceptanceTest.s04_sendRequest`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L114) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s04_sendRequest`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L122) проверяет сценарий целиком через HTTP.
 - `SendDuringAcceptTest.repeatCannotOpenAnotherRequestForFriends` проверяет повторную отправку во время принятия заявки.
 - `FriendRequestsApiTest.sendCreatesPendingRequest`: ответ и строка заявки в базе.
 - `FriendRequestsApiTest.selfRequestIsRejected`, `unknownRecipientIsRejected`, `friendsCannotSendRequest`, `invalidRecipientIsRejected`: ошибочные ситуации ТЗ 3.1.
