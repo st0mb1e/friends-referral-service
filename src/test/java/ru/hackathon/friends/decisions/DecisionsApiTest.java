@@ -67,6 +67,18 @@ class DecisionsApiTest {
     }
 
     @Test
+    void senderCannotDecideOwnRequest() throws Exception {
+        long id = request(SENDER, RECIPIENT);
+
+        decide(id, "accept", SENDER).assertError(403, "not_request_recipient");
+        decide(id, "reject", SENDER).assertError(403, "not_request_recipient");
+        decide(id, "reject", STRANGER).assertError(403, "not_request_recipient");
+
+        assertEquals("pending", status(id));
+        assertEquals(0, db.count("friendships"));
+    }
+
+    @Test
     void repeatAcceptKeepsOneFriendship() throws Exception {
         long id = request(SENDER, RECIPIENT);
 
@@ -80,10 +92,23 @@ class DecisionsApiTest {
     void acceptAfterUnfriendDoesNotRestore() throws Exception {
         long id = request(SENDER, RECIPIENT);
         decide(id, "accept", RECIPIENT).assertStatus(200);
-        db.execute("DELETE FROM friendships");
+        api.delete("/friends/" + SENDER, RECIPIENT).assertStatus(204);
 
         assertDecision(decide(id, "accept", RECIPIENT), id, "accepted");
 
+        assertEquals(0, db.count("friendships"));
+        assertEquals(0, api.get("/friends", SENDER).assertStatus(200).body().path("items").size());
+    }
+
+    @Test
+    void decisionOnCancelledRequestIsConflict() throws Exception {
+        long id = request(SENDER, RECIPIENT);
+        api.post("/friend-requests/" + id + "/cancel", null, SENDER).assertStatus(200);
+
+        decide(id, "accept", RECIPIENT).assertError(409, "decision_conflict");
+        decide(id, "reject", RECIPIENT).assertError(409, "decision_conflict");
+
+        assertEquals("cancelled", status(id));
         assertEquals(0, db.count("friendships"));
     }
 
@@ -114,12 +139,16 @@ class DecisionsApiTest {
 
     @Test
     void unknownRequestIs404() {
-        api.post("/friend-requests/999/accept", null, RECIPIENT).assertError(404, "request_not_found");
+        for (String action : new String[] {"accept", "reject", "cancel"}) {
+            api.post("/friend-requests/999/" + action, null, RECIPIENT).assertError(404, "request_not_found");
+        }
     }
 
     @Test
     void invalidIdIs400() {
-        api.post("/friend-requests/abc/accept", null, RECIPIENT).assertError(400, "invalid_id");
+        for (String id : new String[] {"abc", "0", "-1", "99999999999999999999"}) {
+            api.post("/friend-requests/" + id + "/accept", null, RECIPIENT).assertError(400, "invalid_id");
+        }
     }
 
     private long request(long sender, long recipient) throws Exception {
