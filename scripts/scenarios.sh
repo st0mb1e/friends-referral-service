@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Прогоняет 13 обязательных сценариев из ТЗ 6.2 на запущенном сервисе. Для каждого
+# Проверяет 13 обязательных и 3 дополнительных сценария из ТЗ 6.2 и 6.3. Для каждого
 # запроса печатает команду curl, ответ сервиса и что после него лежит в базе, а в конце
-# пишет OK 13/13 или номера сценариев, которые не сошлись.
+# пишет OK 13/13, доп. 3/3 или номера сценариев, которые не сошлись.
 #
 # Скрипт запускают перед PR, чтобы убедиться, что изменения не сломали ни один сценарий.
 # По нему же идёт демо на защите, и им же проверяющий может повторить сценарии у себя.
@@ -13,6 +13,7 @@
 #   scripts/scenarios.sh
 #
 #   --no-restart  не просить перезапустить приложение в сценарии 13;
+#   --no-extra    пропустить дополнительные сценарии 14–16;
 #   --markdown    записать запросы и ответы в docs/scenarios.md.
 #
 # Перед каждым сценарием база сбрасывается через scripts/reset.sh, поэтому у
@@ -24,10 +25,12 @@ cd "$(dirname "$0")/.."
 
 BASE="${BASE:-http://127.0.0.1:8080}"
 RESTART=1
+EXTRA=1
 MARKDOWN=0
 for arg in "$@"; do
   case "$arg" in
     --no-restart) RESTART=0 ;;
+    --no-extra) EXTRA=0 ;;
     --markdown) MARKDOWN=1 ;;
     *) echo "Неизвестный флаг: $arg" >&2; exit 2 ;;
   esac
@@ -56,13 +59,11 @@ SCENARIO=""
 SCENARIO_OK=1
 STATUS=""
 BODY=""
+RUN_DIR="$(mktemp -d)" || exit 1
+trap 'rm -f "$RUN_DIR"/{report,u2,u3} && rmdir "$RUN_DIR"' EXIT
 MD_FILE=""
 if [[ "$MARKDOWN" == 1 ]]; then
-  if ! MD_FILE="$(mktemp)"; then
-    echo "Не удалось создать временный файл для docs/scenarios.md" >&2
-    exit 1
-  fi
-  trap 'rm -f "$MD_FILE"' EXIT
+  MD_FILE="$RUN_DIR/report"
 fi
 
 say() {
@@ -148,8 +149,10 @@ db_state() {
       coalesce((SELECT string_agg('дружат U' || user_low_id || ' и U' || user_high_id, ', ' ORDER BY user_low_id, user_high_id) FROM friendships), 'друзей нет')
     ) || '.'")"
   say "  $state"
-  md ""
-  md "$state"
+  if [[ "${1:-}" != console ]]; then
+    md ""
+    md "$state"
+  fi
 }
 
 # scenario <номер> <название> <что проверить>
@@ -220,15 +223,12 @@ fi
 
 md "# Проверочные сценарии"
 md ""
-md "Здесь записаны запросы к сервису и его ответы по 13 обязательным сценариям из ТЗ 6.2. После каждого сценария видно, что лежит в базе, а не только что ответил сервис."
+md "В протоколе собраны запросы, ответы и результаты проверок в PostgreSQL. Первые 13 сценариев соответствуют разделу 6.2 ТЗ."
+if [[ "$EXTRA" == 1 ]]; then
+  md "Сценарии 14–16 проверяют дополнительные задания из раздела 6.3."
+fi
 md ""
-md "Файл собран скриптом \`scripts/scenarios.sh --markdown\`. Тот же скрипт без флага повторяет все сценарии на своей машине и в конце пишет \`OK 13/13\`:"
-md ""
-md '```bash'
-md "docker compose up -d --wait db"
-md "java -jar target/friends-referral-service.jar"
-md "scripts/scenarios.sh"
-md '```'
+md "После [запуска сервиса](../README.md) команда \`scripts/scenarios.sh $*\` повторяет прогон и обновляет этот файл. Для проверки без записи достаточно убрать \`--markdown\`."
 md ""
 md "Перед каждым сценарием база сбрасывается к пяти пользователям из ТЗ, их ID совпадают с номерами. Новый пользователь user6 получает ID 6. Его код случайный, поэтому в файле он заменён на \`<8 символов>\`."
 md ""
@@ -340,7 +340,7 @@ check "друзья U3" "$BODY" '{"items":[{"id":2,"login":"user2"}]}'
 db_state
 
 scenario 10 "Регистрация без кода" \
-  "Новый пользователь получает ID и свой код, пригласившего нет; повторная регистрация с тем же логином даёт 409."
+  "Новый пользователь получает ID и свой код, пригласившего нет. Повторная регистрация с тем же логином даёт 409."
 step 200 POST /users '{"login":"user6"}'
 check "ID" "$(field id)" 6
 check "inviterId" "$(field inviterId)" null
@@ -362,7 +362,7 @@ check "приглашённые U2" "$BODY" '{"items":[],"count":0}'
 db_state
 
 scenario 12 "Удаление друга" \
-  "U6 и U1 становятся друзьями, U6 дважды удаляет U1 и оба раза получает 204; списки друзей пусты, U6 остаётся приглашённым U1."
+  "U6 и U1 становятся друзьями, U6 дважды удаляет U1 и оба раза получает 204. Списки друзей пусты, U6 остаётся приглашённым U1."
 register_user6
 open_request 6 1
 step 200 POST "/friend-requests/$REQUEST_ID/accept" "" 1
@@ -380,7 +380,7 @@ check_db "кто пригласил U6 по базе" "SELECT inviter_id FROM re
 db_state
 
 scenario 13 "Повторные операции и сохранение данных" \
-  "Повторная отправка открытой заявки возвращает тот же ID, повторное принятие не создаёт вторую дружбу; после перезапуска коды, заявки и связи на месте."
+  "Повторная отправка открытой заявки возвращает тот же ID, повторное принятие не создаёт вторую дружбу. После перезапуска коды, заявки и связи на месте."
 register_user6
 user6_code="$(field referralCode)"
 open_request 2 3
@@ -430,6 +430,112 @@ check "входящие U5" "$BODY" "{\"items\":[{\"id\":$pending_request,\"send
 db_state
 
 finish_scenario
+required_passed=$PASSED
+required_total=$TOTAL
+
+# Оба curl стартуют до первого wait. Порядок ответов и направление заявки произвольны.
+counter_requests() {
+  local sender recipient pid2 pid3 raw winner="" request_id="" success="" conflict="" command
+  local peer=([2]=3 [3]=2)
+  md ""
+  md '```bash'
+  for sender in 2 3; do
+    recipient="${peer[$sender]}"
+    command="curl -s -X POST $BASE/friend-requests -H 'X-User-Id: $sender' -H 'Content-Type: application/json' -d '{\"recipientId\":$recipient}' &"
+    say "\$ $command"
+    md "$command"
+    curl -s -X POST "$BASE/friend-requests" -H "X-User-Id: $sender" \
+      -H 'Content-Type: application/json' -d "{\"recipientId\":$recipient}" \
+      -w '\n%{http_code}' > "$RUN_DIR/u$sender" &
+    if [[ "$sender" == 2 ]]; then pid2=$!; else pid3=$!; fi
+  done
+  md 'wait'
+  md '```'
+  wait "$pid2" || fail "curl от U2 завершился с ошибкой"
+  wait "$pid3" || fail "curl от U3 завершился с ошибкой"
+
+  for sender in 2 3; do
+    raw="$(cat "$RUN_DIR/u$sender")"
+    STATUS="${raw##*$'\n'}"
+    BODY="${raw%$'\n'*}"
+    say "  U$sender: $STATUS $BODY"
+    case "$STATUS" in
+      200)
+        winner="$sender"
+        success="$BODY"
+        request_id="$(field id)"
+        [[ "$(field status)" == pending ]] || fail "заявка U$sender не открыта"
+        ;;
+      409)
+        conflict="$BODY"
+        [[ "$(field code)" == counter_request_pending ]] || fail "неверная причина конфликта у U$sender"
+        ;;
+      *) fail "неожиданный HTTP-статус $STATUS у U$sender" ;;
+    esac
+  done
+  if [[ -z "$winner" || -z "$conflict" || ! "$request_id" =~ ^[1-9][0-9]*$ ]]; then
+    fail "ожидались один ответ 200 с ID и один ответ 409"
+    return
+  fi
+  md ""
+  md "Ответы приведены по статусу. Любое из двух направлений может получить 200. Числовой ID заменён на \`<ID>\`."
+  md ""
+  md '```'
+  md "200 $(printf '%s' "$success" | sed -E 's/"id":[0-9]+/"id":"<ID>"/')"
+  md "409 $conflict"
+  md '```'
+  md ""
+  check_db "всего заявок" "SELECT count(*) FROM friend_requests" 1
+  check_db "открытых заявок с ID и направлением из ответа 200" \
+    "SELECT count(*) FROM friend_requests WHERE id = $request_id AND sender_id = $winner AND recipient_id = ${peer[$winner]} AND status = 'pending'" 1
+  check_db "дружеских пар" "SELECT count(*) FROM friendships" 0
+  db_state console
+}
+
+if [[ "$EXTRA" == 1 ]]; then
+  scenario 14 "Просмотр исходящих заявок" \
+    "У U2 две исходящие заявки по возрастанию ID. Первая открыта, вторая отклонена. У получателя U3 исходящих заявок нет."
+  open_request 2 3
+  open_request 2 4
+  step 200 POST "/friend-requests/$REQUEST_ID/reject" "" 4
+  step 200 GET /friend-requests/outgoing "" 2
+  check "исходящие U2" "$BODY" '{"items":[{"id":1,"recipientId":3,"status":"pending"},{"id":2,"recipientId":4,"status":"rejected"}]}'
+  step 200 GET /friend-requests/outgoing "" 3
+  check "исходящие U3" "$BODY" '{"items":[]}'
+  db_state
+
+  scenario 15 "Отмена заявки" \
+    "Заявку может отменить только отправитель. Повторная отмена безопасна. После отмены можно отправить новую заявку."
+  open_request 2 3
+  step 403 POST /friend-requests/1/cancel "" 3
+  check "код ошибки" "$(field code)" not_request_sender
+  step 200 POST /friend-requests/1/cancel "" 2
+  check "статус после отмены" "$(field status)" cancelled
+  step 200 POST /friend-requests/1/cancel "" 2
+  check "статус при повторной отмене" "$(field status)" cancelled
+  step 200 GET /friend-requests/incoming "" 3
+  check "входящие U3" "$BODY" '{"items":[]}'
+  step 409 POST /friend-requests/1/accept "" 3
+  check "код ошибки" "$(field code)" decision_conflict
+  open_request 2 3
+  check "статус новой заявки" "$(field status)" pending
+  check_db "история заявок U2 к U3" \
+    "SELECT string_agg(status, ', ' ORDER BY id) FROM friend_requests WHERE sender_id = 2 AND recipient_id = 3" "cancelled, pending"
+  check_db "дружеских пар" "SELECT count(*) FROM friendships" 0
+  db_state
+
+  scenario 16 "Одновременные запросы" \
+    "U2 и U3 одновременно отправляют друг другу заявки. Сервис принимает одну и возвращает 409 для встречной."
+  counter_requests
+  finish_scenario
+fi
+
+say ""
+if [[ "$PASSED" != "$TOTAL" ]]; then
+  say "FAIL в сценариях:$FAILED_LIST"
+  say "Пройдено $PASSED/$TOTAL"
+  exit 1
+fi
 
 MD_FAILED=0
 if [[ -n "$MD_FILE" ]]; then
@@ -450,11 +556,8 @@ if [[ -n "$MD_FILE" ]]; then
   fi
 fi
 
-say ""
-if [[ "$PASSED" == "$TOTAL" ]]; then
-  say "OK $PASSED/$TOTAL"
-  exit "$MD_FAILED"
+say "OK $required_passed/$required_total"
+if [[ "$EXTRA" == 1 ]]; then
+  say "доп. $((PASSED - required_passed))/$((TOTAL - required_total))"
 fi
-say "FAIL в сценариях:$FAILED_LIST"
-say "OK $PASSED/$TOTAL"
-exit 1
+exit "$MD_FAILED"

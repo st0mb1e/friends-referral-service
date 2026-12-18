@@ -37,6 +37,7 @@ $ curl -s http://127.0.0.1:8080/friend-requests/incoming -H 'X-User-Id: 2'
 
 ## Чем доказано
 
+- [`AcceptanceTest.s05_incomingRequests`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L132) проверяет сценарий целиком через HTTP.
 - `FriendRequestsApiTest.incomingShowsOnlyRecipientsPending`: получатель видит заявку, отправитель нет.
 - `FriendRequestsApiTest.incomingHidesClosedRequests`: закрытые заявки из списка уходят.
 - `FriendRequestsApiTest.requiresUser`: без `X-User-Id` ответ `401`.

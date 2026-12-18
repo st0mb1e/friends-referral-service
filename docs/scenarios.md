@@ -1,14 +1,9 @@
 # Проверочные сценарии
 
-Здесь записаны запросы к сервису и его ответы по 13 обязательным сценариям из ТЗ 6.2. После каждого сценария видно, что лежит в базе, а не только что ответил сервис.
+В протоколе собраны запросы, ответы и результаты проверок в PostgreSQL. Первые 13 сценариев соответствуют разделу 6.2 ТЗ.
+Сценарии 14–16 проверяют дополнительные задания из раздела 6.3.
 
-Файл собран скриптом `scripts/scenarios.sh --markdown`. Тот же скрипт без флага повторяет все сценарии на своей машине и в конце пишет `OK 13/13`:
-
-```bash
-docker compose up -d --wait db
-java -jar target/friends-referral-service.jar
-scripts/scenarios.sh
-```
+После [запуска сервиса](../README.md) команда `scripts/scenarios.sh --markdown` повторяет прогон и обновляет этот файл. Для проверки без записи достаточно убрать `--markdown`.
 
 Перед каждым сценарием база сбрасывается к пяти пользователям из ТЗ, их ID совпадают с номерами. Новый пользователь user6 получает ID 6. Его код случайный, поэтому в файле он заменён на `<8 символов>`.
 
@@ -291,7 +286,7 @@ $ curl -s -X GET http://127.0.0.1:8080/friends -H 'X-User-Id: 3'
 
 ## 10. Регистрация без кода
 
-Новый пользователь получает ID и свой код, пригласившего нет; повторная регистрация с тем же логином даёт 409.
+Новый пользователь получает ID и свой код, пригласившего нет. Повторная регистрация с тем же логином даёт 409.
 
 
 ```
@@ -343,7 +338,7 @@ $ curl -s -X GET http://127.0.0.1:8080/me/referrals -H 'X-User-Id: 2'
 
 ## 12. Удаление друга
 
-U6 и U1 становятся друзьями, U6 дважды удаляет U1 и оба раза получает 204; списки друзей пусты, U6 остаётся приглашённым U1.
+U6 и U1 становятся друзьями, U6 дважды удаляет U1 и оба раза получает 204. Списки друзей пусты, U6 остаётся приглашённым U1.
 
 
 ```
@@ -409,7 +404,7 @@ $ curl -s -X GET http://127.0.0.1:8080/me/referrals -H 'X-User-Id: 1'
 
 ## 13. Повторные операции и сохранение данных
 
-Повторная отправка открытой заявки возвращает тот же ID, повторное принятие не создаёт вторую дружбу; после перезапуска коды, заявки и связи на месте.
+Повторная отправка открытой заявки возвращает тот же ID, повторное принятие не создаёт вторую дружбу. После перезапуска коды, заявки и связи на месте.
 
 
 ```
@@ -492,3 +487,121 @@ $ curl -s -X GET http://127.0.0.1:8080/friend-requests/incoming -H 'X-User-Id: 5
 - входящие U5: `{"items":[{"id":2,"senderId":4,"status":"pending"}]}`
 
 В базе 6 пользователей, U1 пригласил U6, заявки: №1 от U2 к U3 (accepted), №2 от U4 к U5 (pending), дружат U2 и U3.
+
+## 14. Просмотр исходящих заявок
+
+У U2 две исходящие заявки по возрастанию ID. Первая открыта, вторая отклонена. У получателя U3 исходящих заявок нет.
+
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"recipientId":3}'
+200 {"id":1,"status":"pending"}
+```
+
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"recipientId":4}'
+200 {"id":2,"status":"pending"}
+```
+
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests/2/reject -H 'X-User-Id: 4'
+200 {"id":2,"status":"rejected"}
+```
+
+
+```
+$ curl -s -X GET http://127.0.0.1:8080/friend-requests/outgoing -H 'X-User-Id: 2'
+200 {"items":[{"id":1,"recipientId":3,"status":"pending"},{"id":2,"recipientId":4,"status":"rejected"}]}
+```
+
+- исходящие U2: `{"items":[{"id":1,"recipientId":3,"status":"pending"},{"id":2,"recipientId":4,"status":"rejected"}]}`
+
+```
+$ curl -s -X GET http://127.0.0.1:8080/friend-requests/outgoing -H 'X-User-Id: 3'
+200 {"items":[]}
+```
+
+- исходящие U3: `{"items":[]}`
+
+В базе 5 пользователей, приглашений нет, заявки: №1 от U2 к U3 (pending), №2 от U2 к U4 (rejected), друзей нет.
+
+## 15. Отмена заявки
+
+Заявку может отменить только отправитель. Повторная отмена безопасна. После отмены можно отправить новую заявку.
+
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"recipientId":3}'
+200 {"id":1,"status":"pending"}
+```
+
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests/1/cancel -H 'X-User-Id: 3'
+403 {"code":"not_request_sender","message":"Отменить заявку может только её отправитель"}
+```
+
+- код ошибки: `not_request_sender`
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests/1/cancel -H 'X-User-Id: 2'
+200 {"id":1,"status":"cancelled"}
+```
+
+- статус после отмены: `cancelled`
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests/1/cancel -H 'X-User-Id: 2'
+200 {"id":1,"status":"cancelled"}
+```
+
+- статус при повторной отмене: `cancelled`
+
+```
+$ curl -s -X GET http://127.0.0.1:8080/friend-requests/incoming -H 'X-User-Id: 3'
+200 {"items":[]}
+```
+
+- входящие U3: `{"items":[]}`
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests/1/accept -H 'X-User-Id: 3'
+409 {"code":"decision_conflict","message":"Решение по заявке уже принято, изменить его нельзя"}
+```
+
+- код ошибки: `decision_conflict`
+
+```
+$ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"recipientId":3}'
+200 {"id":2,"status":"pending"}
+```
+
+- статус новой заявки: `pending`
+- история заявок U2 к U3: `cancelled, pending`
+- дружеских пар: `0`
+
+В базе 5 пользователей, приглашений нет, заявки: №1 от U2 к U3 (cancelled), №2 от U2 к U3 (pending), друзей нет.
+
+## 16. Одновременные запросы
+
+U2 и U3 одновременно отправляют друг другу заявки. Сервис принимает одну и возвращает 409 для встречной.
+
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"recipientId":3}' &
+curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 3' -H 'Content-Type: application/json' -d '{"recipientId":2}' &
+wait
+```
+
+Ответы приведены по статусу. Любое из двух направлений может получить 200. Числовой ID заменён на `<ID>`.
+
+```
+200 {"id":"<ID>","status":"pending"}
+409 {"code":"counter_request_pending","message":"Этот пользователь уже отправил вам заявку: примите или отклоните её"}
+```
+
+- всего заявок: `1`
+- открытых заявок с ID и направлением из ответа 200: `1`
+- дружеских пар: `0`

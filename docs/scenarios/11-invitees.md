@@ -36,6 +36,7 @@ $ curl -s http://127.0.0.1:8080/me/referrals -H 'X-User-Id: 2'
 
 ## Чем доказано
 
+- [`AcceptanceTest.s11_invitees`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L255) проверяет сценарий целиком через HTTP.
 - `ReferralsApiTest.listsInviteesWithCount`: список и количество.
 - `ReferralsApiTest.emptyListForUserWithoutInvitees`: пустой список и `count: 0`.
 - `ReferralsApiTest.listShowsOnlyOwnInvitees`: только свои приглашённые.
