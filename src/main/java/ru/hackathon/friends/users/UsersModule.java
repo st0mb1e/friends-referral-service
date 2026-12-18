@@ -48,15 +48,16 @@ public final class UsersModule {
     }
 
     /**
-     * Логин без изменений или ApiException 400 invalid_login.
+     * Логин без пробелов по краям, так что {@code " user1 "} совпадает с {@code "user1"}.
      *
      * @throws ApiException 400 invalid_login, если логин пустой или длиннее 64 символов
      */
     static String validLogin(String login) {
-        if (login == null || login.strip().isEmpty() || login.length() > MAX_LOGIN_LENGTH) {
+        String stripped = login == null ? "" : login.strip();
+        if (stripped.isEmpty() || stripped.length() > MAX_LOGIN_LENGTH) {
             throw new ApiException(400, "invalid_login", "Логин должен быть непустой строкой не длиннее 64 символов");
         }
-        return login;
+        return stripped;
     }
 
     /**

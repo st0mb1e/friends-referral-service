@@ -73,7 +73,46 @@ class UsersApiTest {
     @Test
     void malformedBodyIsRejected() throws Exception {
         app.client().post("/users", "{\"login\":\"a\",\"extra\":1}").assertError(400, "invalid_json");
+        app.client().post("/users", "{\"login\":123}").assertError(400, "invalid_json");
 
+        assertEquals(5, db.count("users"));
+    }
+
+    @Test
+    void loginWithSpacesIsTheSameLogin() throws Exception {
+        app.client().post("/users", "{\"login\":\" user1 \"}").assertError(409, "login_taken");
+        ApiResponse created = app.client().post("/users", "{\"login\":\" user6 \"}").assertStatus(200);
+
+        assertEquals("user6", created.body().path("login").asText());
+        assertEquals("user6", db.queryString("SELECT login FROM users WHERE id = ?", created.id()));
+        assertEquals(6, db.count("users"));
+    }
+
+    @Test
+    void loginOf64CharactersIsAccepted() throws Exception {
+        app.client().post("/users", "{\"login\":\"" + "a".repeat(64) + "\"}").assertStatus(200);
+
+        assertEquals(6, db.count("users"));
+    }
+
+    @Test
+    void ownNewCodeDoesNotCountAsInvitation() throws Exception {
+        forceReferralCode("ZZZZ9999", "true");
+
+        app.client().post("/users", "{\"login\":\"user6\",\"referralCode\":\"ZZZZ9999\"}")
+                .assertError(400, "unknown_referral_code");
+
+        assertEquals(5, db.count("users"));
+        assertEquals(0, db.count("referrals"));
+    }
+
+    @Test
+    void registrationFailsWhenEveryCodeIsTaken() throws Exception {
+        forceReferralCode("DEMO0001", "nextval('forced_codes') > 0");
+
+        app.client().post("/users", "{\"login\":\"user6\"}").assertError(500, "internal_error");
+
+        assertEquals(UserRepository.MAX_CODE_ATTEMPTS, db.queryLong("SELECT last_value FROM forced_codes"));
         assertEquals(5, db.count("users"));
     }
 
@@ -168,5 +207,22 @@ class UsersApiTest {
 
         assertEquals(5, db.count("users"));
         assertEquals(0, db.count("referrals"));
+    }
+
+    /** Триггер подменяет код новой строки на {@code code}, пока условие истинно. Попытки считает forced_codes. */
+    private void forceReferralCode(String code, String condition) throws Exception {
+        db.execute("CREATE SEQUENCE forced_codes");
+        db.execute("""
+                CREATE FUNCTION force_referral_code() RETURNS trigger AS $$
+                BEGIN
+                    IF %s THEN
+                        NEW.referral_code := '%s';
+                    END IF;
+                    RETURN NEW;
+                END
+                $$ LANGUAGE plpgsql
+                """.formatted(condition, code));
+        db.execute("CREATE TRIGGER force_referral_code BEFORE INSERT ON users "
+                + "FOR EACH ROW EXECUTE FUNCTION force_referral_code()");
     }
 }
