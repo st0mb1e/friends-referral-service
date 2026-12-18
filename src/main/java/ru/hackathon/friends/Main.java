@@ -13,8 +13,11 @@ import java.sql.SQLException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/** Читает настройки, применяет миграции и запускает HTTP-сервер. */
 public final class Main {
     private static final System.Logger LOG = System.getLogger(Main.class.getName());
+    private static final int WORKER_THREADS = 8;
+    private static final int STOP_DELAY_SECONDS = 1;
 
     private Main() {
     }
@@ -29,14 +32,15 @@ public final class Main {
         App.configure(router, transactions, database);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(config.host(), config.port()), 0);
-        ExecutorService workers = Executors.newFixedThreadPool(8);
+        ExecutorService workers = Executors.newFixedThreadPool(WORKER_THREADS);
         server.createContext("/", router);
         server.setExecutor(workers);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            server.stop(1);
+            server.stop(STOP_DELAY_SECONDS);
             workers.shutdown();
         }));
         server.start();
-        LOG.log(System.Logger.Level.INFO, "HTTP-сервер запущен на {0}:{1}", config.host(), config.port());
+        LOG.log(System.Logger.Level.INFO, "HTTP-сервер запущен на {0}:{1}",
+                config.host(), String.valueOf(config.port()));
     }
 }

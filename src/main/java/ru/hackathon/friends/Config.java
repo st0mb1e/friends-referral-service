@@ -4,7 +4,15 @@ import org.postgresql.ds.PGSimpleDataSource;
 
 import java.util.Map;
 
+/** Настройки из переменных окружения. Значения по умолчанию подходят к базе из compose.yaml. */
 record Config(String host, int port, String databaseUrl, String databaseUser, String databasePassword) {
+    private static final int CONNECT_TIMEOUT_SECONDS = 5;
+
+    /**
+     * Читает настройки из окружения.
+     *
+     * @throws IllegalArgumentException если HTTP_PORT не число от 1 до 65535
+     */
     static Config fromEnvironment(Map<String, String> environment) {
         int port = Integer.parseInt(environment.getOrDefault("HTTP_PORT", "8080"));
         if (port < 1 || port > 65535) {
@@ -19,12 +27,13 @@ record Config(String host, int port, String databaseUrl, String databaseUser, St
         );
     }
 
+    /** Источник соединений PostgreSQL по этим настройкам. */
     PGSimpleDataSource dataSource() {
         PGSimpleDataSource database = new PGSimpleDataSource();
         database.setURL(databaseUrl);
         database.setUser(databaseUser);
         database.setPassword(databasePassword);
-        database.setConnectTimeout(5);
+        database.setConnectTimeout(CONNECT_TIMEOUT_SECONDS);
         return database;
     }
 }

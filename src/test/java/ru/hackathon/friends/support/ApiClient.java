@@ -19,24 +19,27 @@ public final class ApiClient {
         this.app = app;
     }
 
+    /** POST от имени пользователя userId. */
     public ApiResponse post(String path, String json, long userId) {
         return send(request(path).header("X-User-Id", Long.toString(userId)).POST(body(json)));
     }
 
-    /** Обработчик POST без X-User-Id, например регистрация. */
+    /** POST без X-User-Id, например регистрация. */
     public ApiResponse post(String path, String json) {
         return send(request(path).POST(body(json)));
     }
 
+    /** GET от имени пользователя userId. */
     public ApiResponse get(String path, long userId) {
         return send(request(path).header("X-User-Id", Long.toString(userId)).GET());
     }
 
-    /** Обработчик GET без X-User-Id, например проверка 401. */
+    /** GET без X-User-Id, например проверка 401. */
     public ApiResponse get(String path) {
         return send(request(path).GET());
     }
 
+    /** DELETE от имени пользователя userId. */
     public ApiResponse delete(String path, long userId) {
         return send(request(path).header("X-User-Id", Long.toString(userId)).DELETE());
     }

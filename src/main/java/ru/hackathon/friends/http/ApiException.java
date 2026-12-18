@@ -1,5 +1,6 @@
 package ru.hackathon.friends.http;
 
+/** Бизнес-ошибка с HTTP-статусом и кодом. Router отдаёт её клиенту в JSON, Transactions откатывает транзакцию. */
 public final class ApiException extends RuntimeException {
     private final int status;
     private final String code;
