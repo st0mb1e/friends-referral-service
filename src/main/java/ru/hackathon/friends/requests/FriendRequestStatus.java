@@ -13,10 +13,16 @@ public enum FriendRequestStatus {
         this.db = db;
     }
 
+    /** Значение в колонке status и в JSON. */
     public String db() {
         return db;
     }
 
+    /**
+     * Статус по значению из колонки status.
+     *
+     * @throws IllegalArgumentException если такого статуса нет
+     */
     public static FriendRequestStatus fromDb(String value) {
         for (FriendRequestStatus status : values()) {
             if (status.db.equals(value)) {
