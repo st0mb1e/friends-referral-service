@@ -127,10 +127,12 @@ class FriendshipsApiTest {
 
     @Test
     void unfriendStrangerIs204() throws Exception {
+        db.execute("INSERT INTO friendships (user_low_id, user_high_id) VALUES (1, 2), (3, 4)");
+
         app.client().delete("/friends/5", 1).assertStatus(204);
         app.client().delete("/friends/999", 1).assertStatus(204);
 
-        assertEquals(0, db.count("friendships"));
+        assertEquals(2, db.count("friendships"));
     }
 
     @Test
