@@ -40,7 +40,7 @@ $ curl -s http://127.0.0.1:8080/me/referrals -H 'X-User-Id: 1'
 
 ## Чем доказано
 
-- [`AcceptanceTest.s12_unfriend`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L284) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s12_unfriend`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L299) проверяет сценарий целиком через HTTP.
 - `FriendshipsApiTest.unfriendTwiceIs204`: оба `DELETE` дают `204` с пустым телом, списки пусты, строк в `friendships` нет.
 - `FriendshipsApiTest.unfriendKeepsInvitationAndRequests`: строки `referrals` и `friend_requests` на месте.
 - `FriendshipsApiTest.unfriendStrangerIs204`, `selfUnfriendIs400`, `invalidIdIs400`: удаление незнакомого, себя и некорректный ID.

@@ -41,7 +41,7 @@ $ curl -s http://127.0.0.1:8080/friends -H 'X-User-Id: 3'
 
 ## Чем доказано
 
-- [`AcceptanceTest.s09_friendLists`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L208) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s09_friendLists`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L223) проверяет сценарий целиком через HTTP.
 - `FriendshipsApiTest.friendsListedOnBothSides`: оба видят друг друга, повторный запрос даёт то же.
 - `FriendshipsApiTest.listIsOrderedAndOwn`: порядок по ID и только свои друзья при нескольких парах.
 - `FriendshipsApiTest.requiresUser`: без `X-User-Id` и с несуществующим ID ответ `401`.
