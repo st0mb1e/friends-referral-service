@@ -26,6 +26,10 @@ public final class DecisionRules {
         if (request.status() == FriendRequestStatus.PENDING) {
             return new Outcome(decision.target(), true);
         }
+        if (request.status() == FriendRequestStatus.CANCELLED) {
+            throw new ApiException(409, "decision_conflict",
+                    "Заявка отменена отправителем, решение по ней принять нельзя");
+        }
         throw new ApiException(409, "decision_conflict", "Решение по заявке уже принято, изменить его нельзя");
     }
 }
