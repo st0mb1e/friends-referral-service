@@ -23,7 +23,7 @@ U2 отправляет заявку U3 и получает `200`, ID заявк
 | 5 | открытая встречная заявка | `409 counter_request_pending` (сценарий 8) |
 | 6 | всё в порядке | вставка в `friend_requests`, `200 pending` |
 
-Вставку делает `FriendRequestRepository.insert`. Статус по умолчанию в таблице `pending`, ID выдаёт `GENERATED ALWAYS AS IDENTITY`. Таблицу `friendships` отправка не трогает.
+Вставку делает `FriendRequestRepository.insert`. Статус по умолчанию в таблице `pending`, ID выдаёт `GENERATED ALWAYS AS IDENTITY`. После вставки `FriendRequestsModule.send` ещё раз проверяет дружбу. Если получатель успел принять прежнюю заявку, транзакция откатывает новую запись и возвращает `409 already_friends`.
 
 Уникальный частичный индекс `friend_requests_one_pending_per_pair` по `(LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id)) WHERE status = 'pending'` не даёт паре иметь больше одной открытой заявки, в какую бы сторону она ни шла. Если две транзакции всё же сталкиваются на этом индексе, `FriendRequestsModule.create` повторяет отправку в новой транзакции, до 3 попыток, и повтор уже видит заявку соседа.
 
@@ -39,6 +39,8 @@ $ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 2' \
 
 ## Чем доказано
 
+- [`AcceptanceTest.s04_sendRequest`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L114) проверяет сценарий целиком через HTTP.
+- `SendDuringAcceptTest.repeatCannotOpenAnotherRequestForFriends` проверяет повторную отправку во время принятия заявки.
 - `FriendRequestsApiTest.sendCreatesPendingRequest`: ответ и строка заявки в базе.
 - `FriendRequestsApiTest.selfRequestIsRejected`, `unknownRecipientIsRejected`, `friendsCannotSendRequest`, `invalidRecipientIsRejected`: ошибочные ситуации ТЗ 3.1.
 - `FriendRequestsApiTest.requiresUser`: без `X-User-Id` ответ `401`.

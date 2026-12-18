@@ -115,6 +115,44 @@ class UsersApiTest {
     }
 
     @Test
+    void retriesTakenCodeWithoutDuplicatingInvitation() throws Exception {
+        // Только в схеме теста первая вставка получает занятый код U1.
+        db.execute("CREATE SEQUENCE code_attempt");
+        db.execute("""
+                CREATE FUNCTION force_first_collision() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF nextval('code_attempt') = 1 THEN
+                        NEW.referral_code := 'DEMO0001';
+                    END IF;
+                    RETURN NEW;
+                END $$""");
+        db.execute("""
+                CREATE TRIGGER collide_once BEFORE INSERT ON users
+                FOR EACH ROW EXECUTE FUNCTION force_first_collision()""");
+
+        ApiResponse response = app.client().post("/users?ref=DEMO0001", "{\"login\":\"user6\"}")
+                .assertStatus(200);
+
+        assertTrue(db.queryLong("SELECT last_value FROM code_attempt") >= 2);
+        assertEquals(6, db.count("users"));
+        assertEquals("DEMO0001", db.queryString("SELECT referral_code FROM users WHERE id = 1"));
+        assertEquals(response.body().path("referralCode").asText(),
+                db.queryString("SELECT referral_code FROM users WHERE id = ? AND login = 'user6'", response.id()));
+        assertEquals(1, response.body().path("inviterId").asLong());
+        assertEquals(1, db.count("referrals"));
+        assertEquals(1, db.queryLong("SELECT inviter_id FROM referrals WHERE invitee_id = ?", response.id()));
+    }
+
+    @Test
+    void ownCodeDoesNotAllowRegisteringAgain() throws Exception {
+        app.client().post("/users", "{\"login\":\"user1\",\"referralCode\":\"DEMO0001\"}")
+                .assertError(409, "login_taken");
+
+        assertEquals(5, db.count("users"));
+        assertEquals(0, db.count("referrals"));
+    }
+
+    @Test
     void registersByLinkCode() throws Exception {
         ApiResponse response = app.client().post("/users?ref=demo0001", "{\"login\":\"user7\"}")
                 .assertStatus(200);

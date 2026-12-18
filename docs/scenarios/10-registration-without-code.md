@@ -31,6 +31,7 @@ $ curl -s -X POST http://127.0.0.1:8080/users -H 'Content-Type: application/json
 
 ## Чем доказано
 
+- [`AcceptanceTest.s10_registrationWithoutCode`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L232) проверяет сценарий целиком через HTTP.
 - `UsersApiTest.registersWithoutInvitation`: ID, код и `inviterId: null`, строки в `referrals` нет.
 - `UsersApiTest.duplicateLoginIsRejected`: `409`, пользователей по-прежнему 6.
 - `UsersApiTest.invalidLoginIsRejected`, `malformedBodyIsRejected`, `UsersModuleTest.blankOrLongLoginIsRejected`: некорректный логин и тело запроса.

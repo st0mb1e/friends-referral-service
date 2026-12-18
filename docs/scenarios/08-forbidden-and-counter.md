@@ -32,6 +32,7 @@ $ curl -s -X POST http://127.0.0.1:8080/friend-requests -H 'X-User-Id: 3' \
 
 ## Чем доказано
 
+- [`AcceptanceTest.s08_forbiddenAndCounter`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L195) проверяет сценарий целиком через HTTP.
 - `DecisionsApiTest.strangerGets403`: чужой пользователь получает `403`, статус не меняется.
 - `DecisionRulesTest.strangerCannotDecide`, `senderCannotAccept`, `recipientCannotCancel`: права на каждое действие.
 - `FriendRequestsApiTest.counterRequestIsRejected`: встречная заявка получает `409`.

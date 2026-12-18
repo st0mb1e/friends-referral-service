@@ -46,6 +46,7 @@ $ curl -s http://127.0.0.1:8080/me/referrals -H 'X-User-Id: 1'
 
 ## Чем доказано
 
+- [`AcceptanceTest.s13_repeatsAndRestart`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L312) проверяет сценарий целиком через HTTP.
 - `FriendRequestsApiTest.repeatReturnsSameId`: повторная отправка, тот же ID, одна строка.
 - `DecisionsApiTest.repeatAcceptKeepsOneFriendship`: повторное принятие, одна строка в `friendships`.
 - `FriendshipsTest.createTwiceKeepsOneRow`: двойная вставка пары.
