@@ -90,9 +90,7 @@ public final class FriendRequestsModule {
         if (!UserLookup.exists(connection, recipientId)) {
             throw new ApiException(404, "recipient_not_found", "Получатель не найден");
         }
-        if (Friendships.exists(connection, senderId, recipientId)) {
-            throw new ApiException(409, "already_friends", "Вы уже друзья");
-        }
+        checkNotFriends(connection, senderId, recipientId);
         OptionalLong existingId = FriendRequestRepository.findPendingId(connection, senderId, recipientId);
         if (existingId.isPresent()) {
             return FriendRequestResponse.of(existingId.getAsLong(), FriendRequestStatus.PENDING);
@@ -102,6 +100,15 @@ public final class FriendRequestsModule {
                     "Этот пользователь уже отправил вам заявку: примите или отклоните её");
         }
         long id = FriendRequestRepository.insert(connection, senderId, recipientId);
+        // За время отправки получатель мог принять прежнюю заявку.
+        // В READ COMMITTED новый запрос увидит дружбу, а исключение откатит вставку.
+        checkNotFriends(connection, senderId, recipientId);
         return FriendRequestResponse.of(id, FriendRequestStatus.PENDING);
+    }
+
+    private static void checkNotFriends(Connection connection, long senderId, long recipientId) throws SQLException {
+        if (Friendships.exists(connection, senderId, recipientId)) {
+            throw new ApiException(409, "already_friends", "Вы уже друзья");
+        }
     }
 }
