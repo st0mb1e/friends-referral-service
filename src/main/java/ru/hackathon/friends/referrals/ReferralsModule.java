@@ -7,6 +7,7 @@ import ru.hackathon.friends.http.Router;
 
 import java.sql.SQLException;
 
+/** Маршрут GET /me/referrals со списком приглашённых. */
 public final class ReferralsModule {
     private final Transactions transactions;
 
@@ -14,6 +15,7 @@ public final class ReferralsModule {
         this.transactions = transactions;
     }
 
+    /** Подключает маршрут списка приглашённых. */
     public static void register(Router router, Transactions transactions) {
         ReferralsModule module = new ReferralsModule(transactions);
         router.protectedRoute("GET", "/me/referrals", module::invitees);

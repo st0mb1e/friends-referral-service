@@ -1,5 +1,6 @@
 package ru.hackathon.friends.requests;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import ru.hackathon.friends.support.DatabaseTest;
 import ru.hackathon.friends.support.TestApp;
@@ -18,20 +19,28 @@ final class OutgoingRequestsApiTest {
         try (var db = TestDatabase.create(); var app = TestApp.start(db)) {
             db.seedDemoUsers();
             var client = app.client();
-            long first = client.post(REQUESTS, "{\"recipientId\":3}", 2).assertStatus(200).id();
-            long second = client.post(REQUESTS, "{\"recipientId\":4}", 2).assertStatus(200).id();
-            db.execute("UPDATE friend_requests SET status = 'rejected' WHERE id = ?", second);
+            long pending = client.post(REQUESTS, "{\"recipientId\":3}", 2).assertStatus(200).id();
+            long rejected = client.post(REQUESTS, "{\"recipientId\":4}", 2).assertStatus(200).id();
+            long accepted = client.post(REQUESTS, "{\"recipientId\":5}", 2).assertStatus(200).id();
+            long cancelled = client.post(REQUESTS, "{\"recipientId\":1}", 2).assertStatus(200).id();
+            client.post(REQUESTS + "/" + rejected + "/reject", null, 4).assertStatus(200);
+            client.post(REQUESTS + "/" + accepted + "/accept", null, 5).assertStatus(200);
+            client.post(REQUESTS + "/" + cancelled + "/cancel", null, 2).assertStatus(200);
 
             var items = client.get(OUTGOING, 2).assertStatus(200).body().path("items");
             assertTrue(items.isArray());
-            assertEquals(2, items.size());
-            assertEquals(first, items.get(0).path("id").asLong());
-            assertEquals(3, items.get(0).path("recipientId").asLong());
-            assertEquals("pending", items.get(0).path("status").asText());
-            assertEquals(second, items.get(1).path("id").asLong());
-            assertEquals(4, items.get(1).path("recipientId").asLong());
-            assertEquals("rejected", items.get(1).path("status").asText());
+            assertEquals(4, items.size());
+            assertItem(items.get(0), pending, 3, "pending");
+            assertItem(items.get(1), rejected, 4, "rejected");
+            assertItem(items.get(2), accepted, 5, "accepted");
+            assertItem(items.get(3), cancelled, 1, "cancelled");
         }
+    }
+
+    private static void assertItem(JsonNode item, long id, long recipientId, String status) {
+        assertEquals(id, item.path("id").asLong());
+        assertEquals(recipientId, item.path("recipientId").asLong());
+        assertEquals(status, item.path("status").asText());
     }
 
     @Test

@@ -23,7 +23,7 @@ public final class Referrals {
      * @throws ru.hackathon.friends.http.ApiException 400 unknown_referral_code
      */
     public static long attach(Connection connection, long inviteeId, String referralCode) throws SQLException {
-        long inviterId = ReferralRepository.findInviterId(connection, normalize(referralCode))
+        long inviterId = ReferralRepository.findInviterId(connection, normalize(referralCode), inviteeId)
                 .orElseThrow(() -> new ApiException(400, "unknown_referral_code", "Код приглашения не найден"));
         ReferralRepository.insert(connection, inviteeId, inviterId);
         return inviterId;

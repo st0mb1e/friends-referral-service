@@ -70,12 +70,12 @@ class FriendshipsTest {
     void deleteRemovesPairForBoth() throws Exception {
         db.transactions().run(connection -> {
             Friendships.create(connection, 2, 3);
+            Friendships.create(connection, 2, 4);
             Friendships.delete(connection, 3, 2);
-            Friendships.delete(connection, 2, 3);
-
             return null;
         });
 
-        assertEquals(0, db.count("friendships"));
+        assertEquals(1, db.count("friendships"));
+        assertEquals(1, db.queryLong("SELECT count(*) FROM friendships WHERE user_low_id = 2 AND user_high_id = 4"));
     }
 }
