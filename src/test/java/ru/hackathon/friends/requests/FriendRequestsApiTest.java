@@ -103,6 +103,7 @@ final class FriendRequestsApiTest {
         client.post(REQUESTS, "{\"recipientId\":0}", 2).assertError(400, "invalid_recipient");
         client.post(REQUESTS, "{\"recipientId\":-1}", 2).assertError(400, "invalid_recipient");
         client.post(REQUESTS, "{\"recipientId\":\"abc\"}", 2).assertError(400, "invalid_json");
+        client.post(REQUESTS, "{\"recipientId\":\"3\"}", 2).assertError(400, "invalid_json");
         assertEquals(0, db.count("friend_requests"));
     }
 

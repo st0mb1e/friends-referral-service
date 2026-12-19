@@ -36,7 +36,7 @@ $ curl -s http://127.0.0.1:8080/friends -H 'X-User-Id: 3'
 
 ## Чем доказано
 
-- [`AcceptanceTest.s06_acceptRequest`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L160) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s06_acceptRequest`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L170) проверяет сценарий целиком через HTTP.
 - `DecisionsApiTest.acceptCreatesFriendship`: статус `accepted` и одна строка (2, 3) в `friendships`.
 - `FriendshipsApiTest.friendsListedOnBothSides`: после появления пары оба видят друг друга.
 - `DecisionRulesTest.transitionTable`: все переходы статуса.

@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Одновременные решения по одной заявке: блокировка строки оставляет одно решение и одну дружбу. */
 @DatabaseTest
@@ -95,7 +96,7 @@ class DecisionsConcurrencyTest {
                 return call.get();
             }));
         }
-        ready.await(10, TimeUnit.SECONDS);
+        assertTrue(ready.await(10, TimeUnit.SECONDS), "Потоки не успели подготовиться к одновременному запуску");
         go.countDown();
         List<ApiResponse> responses = new ArrayList<>();
         for (Future<ApiResponse> future : futures) {

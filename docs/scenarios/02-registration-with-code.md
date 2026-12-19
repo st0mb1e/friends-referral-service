@@ -38,7 +38,7 @@ $ curl -s http://127.0.0.1:8080/friends -H 'X-User-Id: 6'
 
 ## Чем доказано
 
-- [`AcceptanceTest.s02_registrationWithValidCode`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L82) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s02_registrationWithValidCode`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L85) проверяет сценарий целиком через HTTP.
 - `UsersApiTest.registersByCodeInBody` и `registersByLinkCode`: оба способа передать код дают одинаковый результат.
 - `UsersApiTest.conflictingCodesAreRejected`, `UsersModuleTest.codeFromBodyOrLinkIsNormalized`: разные коды в теле и ссылке, нормализация.
 - `ReferralsApiTest.registrationByCodeCreatesLink`: строка в `referrals` после регистрации.

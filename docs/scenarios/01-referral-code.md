@@ -36,7 +36,7 @@ $ curl -s http://127.0.0.1:8080/me/referral-code -H 'X-User-Id: 1'
 
 ## Чем доказано
 
-- [`AcceptanceTest.s01_referralCodeIsStable`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L73) проверяет сценарий целиком через HTTP.
+- [`AcceptanceTest.s01_referralCodeIsStable`](../../src/test/java/ru/hackathon/friends/acceptance/AcceptanceTest.java#L75) проверяет сценарий целиком через HTTP.
 - `UsersApiTest.referralCodeIsStable`: два запроса подряд возвращают один и тот же код.
 - `UsersApiTest.referralCodeRequiresUser`: без `X-User-Id` ответ `401`.
 - `ReferralCodesTest.codesHaveEightAllowedCharacters` и `codesAreRandom`: формат и случайность кода.

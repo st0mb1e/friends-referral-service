@@ -11,8 +11,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class UsersModuleTest {
     @Test
-    void loginIsKeptAsSent() {
-        assertEquals(" Ира ", UsersModule.validLogin(" Ира "));
+    void loginIsStrippedOnly() {
+        assertEquals("Ира", UsersModule.validLogin(" Ира "));
+        assertEquals("User1", UsersModule.validLogin("User1"));
+        assertEquals("a".repeat(64), UsersModule.validLogin("a".repeat(64)));
     }
 
     @Test

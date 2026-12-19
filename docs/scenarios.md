@@ -568,7 +568,7 @@ $ curl -s -X GET http://127.0.0.1:8080/friend-requests/incoming -H 'X-User-Id: 3
 
 ```
 $ curl -s -X POST http://127.0.0.1:8080/friend-requests/1/accept -H 'X-User-Id: 3'
-409 {"code":"decision_conflict","message":"Решение по заявке уже принято, изменить его нельзя"}
+409 {"code":"decision_conflict","message":"Заявка отменена отправителем, решение по ней принять нельзя"}
 ```
 
 - код ошибки: `decision_conflict`
